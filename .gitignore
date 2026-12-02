@@ -1,0 +1,12 @@
+# Local raw downloads and SQLite cache (static JSON shards in web/public/data/ are committed for GitHub Pages)
+data/raw/
+data/ceasmallr.db
+
+# Frontend build artifacts & dependencies
+web/node_modules/
+web/dist/
+
+# Python & OS
+__pycache__/
+*.pyc
+.DS_Store
