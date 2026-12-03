@@ -30,6 +30,7 @@ import { formatBp, formatSpan } from '../api';
 import {
   SAMPLE_BY_ID,
   SAMPLE_CATALOG,
+  defaultSamplesAllStages,
   defaultSamplesForStage,
   type SampleAlignmentMeta,
 } from '../samples';
@@ -1221,6 +1222,66 @@ export const AlignmentViewer: React.FC<AlignmentViewerProps> = ({
           </button>
         </div>
       )}
+
+      {/* Always-visible Stage Quick-Switch Bar */}
+      <div className="px-4 py-2 bg-white border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider mr-1">
+            Stage Tracks:
+          </span>
+          {ALL_STAGES.map((st) => {
+            const selectedInStage = selectedSampleIds.filter(
+              (id) => SAMPLE_BY_ID[id]?.stage === st
+            ).length;
+            const totalInStage = SAMPLE_CATALOG.filter((s) => s.stage === st).length;
+            const isOnlyThisStage =
+              selectedInStage > 0 && selectedInStage === selectedSampleIds.length;
+            return (
+              <button
+                key={st}
+                type="button"
+                onClick={() => {
+                  setPickerStage(st);
+                  onChangeSelectedSamples(defaultSamplesForStage(st));
+                }}
+                title={`Load 2 Control + 2 Exposed ${st} BAMs (${totalInStage} available)`}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-all ${
+                  isOnlyThisStage
+                    ? 'bg-slate-900 text-white border-slate-900 shadow-2xs'
+                    : selectedInStage > 0
+                    ? 'bg-sky-50 text-sky-900 border-sky-300'
+                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                }`}
+              >
+                <span
+                  className="w-2 h-2 rounded-full"
+                  style={{ backgroundColor: STAGE_COLORS[st] }}
+                />
+                {st}
+                <span className="font-mono text-[10px] opacity-75">
+                  ({selectedInStage}/{totalInStage})
+                </span>
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => onChangeSelectedSamples(defaultSamplesAllStages())}
+            title="Load 1 Control + 1 Exposed sample from every stage (Zygote, Larvae, Egg, Sperm)"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold border border-violet-200 bg-violet-50 text-violet-800 hover:bg-violet-100 transition-colors"
+          >
+            All 4 Stages (8 BAMs)
+          </button>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setPickerOpen((v) => !v)}
+          className="text-[11px] font-semibold text-sky-700 hover:text-sky-900 hover:underline"
+        >
+          {pickerOpen ? 'Hide individual sample picker' : 'Pick individual samples…'}
+        </button>
+      </div>
 
       {/* DMR Quick-Picker & Group Methylation Summary Strip */}
       <div className="px-4 py-2 bg-slate-50/50 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-xs">

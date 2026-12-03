@@ -142,10 +142,24 @@ export const SAMPLE_BY_ID: Record<string, SampleAlignmentMeta> = Object.fromEntr
   SAMPLE_CATALOG.map((s) => [s.id, s])
 );
 
-/** Pick 2 Control + 2 Exposed high-coverage representative samples for a stage */
+/** Pick 2 Control + 2 Exposed representative samples for a stage */
 export function defaultSamplesForStage(stage: Stage): string[] {
   const byStage = SAMPLE_CATALOG.filter((s) => s.stage === stage);
   const ctl = byStage.filter((s) => s.treatment === 'Control').slice(0, 2);
   const exp = byStage.filter((s) => s.treatment === 'Exposed').slice(0, 2);
   return [...ctl, ...exp].map((s) => s.id);
+}
+
+/** Pick 1 Control + 1 Exposed sample from every stage (Zygote, Larvae, Egg, Sperm) */
+export function defaultSamplesAllStages(): string[] {
+  const stages: Stage[] = ['Zygote', 'Larvae', 'Egg', 'Sperm'];
+  const ids: string[] = [];
+  for (const st of stages) {
+    const byStage = SAMPLE_CATALOG.filter((s) => s.stage === st);
+    const ctl = byStage.find((s) => s.treatment === 'Control');
+    const exp = byStage.find((s) => s.treatment === 'Exposed');
+    if (ctl) ids.push(ctl.id);
+    if (exp) ids.push(exp.id);
+  }
+  return ids;
 }
