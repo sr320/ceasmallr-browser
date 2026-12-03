@@ -1077,7 +1077,7 @@ export const AlignmentViewer: React.FC<AlignmentViewerProps> = ({
               type="text"
               value={proxyDraft}
               onChange={(e) => setProxyDraft(e.target.value)}
-              placeholder="/api/proxy?url="
+              placeholder="https://ceasmallr-gannet-proxy.roberts-sbr.workers.dev/?url="
               className="w-56 px-2 py-1 text-[11px] font-mono bg-white border border-slate-300 rounded-md"
             />
             <button

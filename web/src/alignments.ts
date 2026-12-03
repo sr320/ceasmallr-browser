@@ -69,13 +69,14 @@ export interface LocalBamTrack {
   bamFile: BamFile;
 }
 
-const DEFAULT_PROXY_BASE = '/api/proxy?url=';
+const DEFAULT_PROXY_BASE = 'https://ceasmallr-gannet-proxy.roberts-sbr.workers.dev/?url=';
 const STORAGE_PROXY_KEY = 'ceasmallr_bam_proxy_base';
 
 export function getSavedProxyBase(): string {
   try {
     const v = localStorage.getItem(STORAGE_PROXY_KEY);
-    if (v !== null) return v;
+    // Migrate older default '/api/proxy?url=' automatically on static hosts
+    if (v !== null && v !== '/api/proxy?url=') return v;
   } catch {
     // ignore
   }
