@@ -5,6 +5,7 @@ data/ceasmallr.db
 # Frontend build artifacts & dependencies
 web/node_modules/
 web/dist/
+workers/.wrangler/
 
 # Python & OS
 __pycache__/
