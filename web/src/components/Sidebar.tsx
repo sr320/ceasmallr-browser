@@ -11,6 +11,7 @@ import {
   Copy,
   Compass,
   Layers,
+  Activity,
 } from 'lucide-react';
 import {
   ALL_STAGES,
@@ -28,6 +29,7 @@ interface SidebarProps {
   flankKb: number;
   activeStages: Stage[];
   showSharedTrack: boolean;
+  showAlignments: boolean;
   showSmoothTrend: boolean;
   smoothBandwidth: number;
   onSelectGene: (geneId: string) => void;
@@ -37,6 +39,7 @@ interface SidebarProps {
   onPan: (fraction: number) => void;
   onToggleStage: (stage: Stage) => void;
   onToggleSharedTrack: (v: boolean) => void;
+  onToggleAlignments: (v: boolean) => void;
   onToggleSmoothTrend: (v: boolean) => void;
   onChangeBandwidth: (v: number) => void;
   shareUrl: string;
@@ -49,6 +52,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   flankKb,
   activeStages,
   showSharedTrack,
+  showAlignments,
   showSmoothTrend,
   smoothBandwidth,
   onSelectGene,
@@ -58,6 +62,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onPan,
   onToggleStage,
   onToggleSharedTrack,
+  onToggleAlignments,
   onToggleSmoothTrend,
   onChangeBandwidth,
   shareUrl,
@@ -311,6 +316,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
               {/* Extra Track Toggles */}
               <div className="space-y-2">
+                <label className="flex items-center justify-between gap-2 text-xs text-slate-700 cursor-pointer">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Activity className="w-3.5 h-3.5 text-sky-600" />
+                    BAM &amp; bedGraph alignments
+                  </span>
+                  <input
+                    type="checkbox"
+                    checked={showAlignments}
+                    onChange={(e) => onToggleAlignments(e.target.checked)}
+                    className="rounded accent-sky-600 w-4 h-4"
+                  />
+                </label>
+
                 <label className="flex items-center justify-between gap-2 text-xs text-slate-700 cursor-pointer">
                   <span className="inline-flex items-center gap-1.5">
                     <Layers className="w-3.5 h-3.5 text-emerald-600" />

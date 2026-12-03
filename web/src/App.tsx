@@ -4,13 +4,16 @@ import {
   ALL_STAGES,
   type GeneDetail,
   type MetaResponse,
+  type MethFeature,
   type OverviewResponse,
   type RegionResponse,
   type Stage,
 } from './types';
 import { fetchGene, fetchMeta, fetchOverview, fetchRegion } from './api';
+import { SAMPLE_BY_ID, defaultSamplesForStage } from './samples';
 import { Sidebar } from './components/Sidebar';
 import { GenomeTracks } from './components/GenomeTracks';
+import { AlignmentViewer } from './components/AlignmentViewer';
 import { GeneDetailsPanel } from './components/GeneDetailsPanel';
 import { RegionTables } from './components/RegionTables';
 import { GeneExplorer } from './components/GeneExplorer';
@@ -48,6 +51,11 @@ export default function App() {
 
   const [activeStages, setActiveStages] = useState<Stage[]>(ALL_STAGES);
   const [showSharedTrack, setShowSharedTrack] = useState(true);
+  const [showAlignments, setShowAlignments] = useState(true);
+  const [focusedDmr, setFocusedDmr] = useState<MethFeature | null>(null);
+  const [selectedSampleIds, setSelectedSampleIds] = useState<string[]>(() =>
+    defaultSamplesForStage('Zygote')
+  );
   const [showSmoothTrend, setShowSmoothTrend] = useState(true);
   const [smoothBandwidth, setSmoothBandwidth] = useState(0.3);
   const [jumpError, setJumpError] = useState<string | null>(null);
@@ -138,6 +146,20 @@ export default function App() {
     url.searchParams.set('region', `${chr}:${s}-${e}`);
     window.history.replaceState({}, '', url.toString());
   }, []);
+
+  const handleInspectDmr = useCallback(
+    (dmr: MethFeature) => {
+      setFocusedDmr(dmr);
+      setShowAlignments(true);
+      setSelectedSampleIds((prev) => {
+        const hasStage = prev.some((id) => SAMPLE_BY_ID[id]?.stage === dmr.stage);
+        return hasStage ? prev : defaultSamplesForStage(dmr.stage);
+      });
+      const pad = Math.max(400, Math.round(dmr.width * 0.6));
+      handleNavigateRegion(dmr.chr, Math.max(1, dmr.start - pad), dmr.end + pad);
+    },
+    [handleNavigateRegion]
+  );
 
   const handleChangeFlank = (kb: number) => {
     setFlankKb(kb);
@@ -268,6 +290,7 @@ export default function App() {
             flankKb={flankKb}
             activeStages={activeStages}
             showSharedTrack={showSharedTrack}
+            showAlignments={showAlignments}
             showSmoothTrend={showSmoothTrend}
             smoothBandwidth={smoothBandwidth}
             onSelectGene={(gid) => loadGene(gid, flankKb)}
@@ -277,6 +300,7 @@ export default function App() {
             onPan={handlePan}
             onToggleStage={handleToggleStage}
             onToggleSharedTrack={setShowSharedTrack}
+            onToggleAlignments={setShowAlignments}
             onToggleSmoothTrend={setShowSmoothTrend}
             onChangeBandwidth={setSmoothBandwidth}
             shareUrl={shareUrl}
@@ -292,10 +316,23 @@ export default function App() {
               showSmoothTrend={showSmoothTrend}
               smoothBandwidth={smoothBandwidth}
               onSelectGene={(gid) => loadGene(gid, flankKb)}
+              onSelectDmr={handleInspectDmr}
               onNavigateRegion={handleNavigateRegion}
               onZoom={handleZoom}
               onPan={handlePan}
             />
+            {showAlignments && (
+              <AlignmentViewer
+                region={region}
+                focusedDmr={focusedDmr}
+                selectedSampleIds={selectedSampleIds}
+                onChangeSelectedSamples={setSelectedSampleIds}
+                onFocusDmr={handleInspectDmr}
+                onNavigateRegion={handleNavigateRegion}
+                onZoom={handleZoom}
+                onPan={handlePan}
+              />
+            )}
             <GeneDetailsPanel
               gene={geneDetail}
               loading={geneLoading}
@@ -308,6 +345,7 @@ export default function App() {
               region={region}
               activeStages={activeStages}
               onSelectGene={(gid) => loadGene(gid, flankKb)}
+              onInspectDmr={handleInspectDmr}
             />
           </main>
         </div>

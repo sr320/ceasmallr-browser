@@ -1,12 +1,13 @@
 import React, { useMemo, useState } from 'react';
-import { Download, Search, ArrowUpDown } from 'lucide-react';
-import { STAGE_BG, type RegionResponse, type Stage } from '../types';
+import { Download, Search, ArrowUpDown, Activity } from 'lucide-react';
+import { STAGE_BG, type MethFeature, type RegionResponse, type Stage } from '../types';
 import { formatBp, downloadRegionCsv } from '../api';
 
 interface RegionTablesProps {
   region: RegionResponse | null;
   activeStages: Stage[];
   onSelectGene: (geneId: string) => void;
+  onInspectDmr?: (dmr: MethFeature) => void;
 }
 
 type TableTab = 'features' | 'shared' | 'genes';
@@ -15,6 +16,7 @@ export const RegionTables: React.FC<RegionTablesProps> = ({
   region,
   activeStages,
   onSelectGene,
+  onInspectDmr,
 }) => {
   const [tab, setTab] = useState<TableTab>('features');
   const [search, setSearch] = useState('');
@@ -259,7 +261,20 @@ export const RegionTables: React.FC<RegionTablesProps> = ({
                       <span className="text-slate-400">—</span>
                     )}
                   </td>
-                  <td className="px-3 py-2 text-slate-600">{f.context}</td>
+                  <td className="px-3 py-2 text-slate-600">
+                    <div className="flex items-center justify-between gap-2">
+                      <span>{f.context}</span>
+                      {f.type === 'DMR' && onInspectDmr && (
+                        <button
+                          type="button"
+                          onClick={() => onInspectDmr(f)}
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-[11px] font-semibold shrink-0 transition-colors"
+                        >
+                          <Activity className="w-3 h-3" /> Alignments
+                        </button>
+                      )}
+                    </div>
+                  </td>
                 </tr>
               ))}
               {filteredFeatures.length === 0 && (

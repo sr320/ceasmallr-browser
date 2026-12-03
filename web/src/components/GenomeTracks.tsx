@@ -30,6 +30,7 @@ interface GenomeTracksProps {
   showSmoothTrend: boolean;
   smoothBandwidth: number; // 0.05 to 1.0
   onSelectGene: (geneId: string) => void;
+  onSelectDmr?: (dmr: MethFeature) => void;
   onNavigateRegion: (chr: string, start: number, end: number) => void;
   onZoom: (factor: number, centerBp?: number) => void;
   onPan: (fraction: number) => void;
@@ -159,6 +160,7 @@ export const GenomeTracks: React.FC<GenomeTracksProps> = ({
   showSmoothTrend,
   smoothBandwidth,
   onSelectGene,
+  onSelectDmr,
   onNavigateRegion,
   onZoom,
   onPan,
@@ -713,9 +715,14 @@ export const GenomeTracks: React.FC<GenomeTracksProps> = ({
                       rx={1.5}
                       className="cursor-pointer hover:stroke-slate-900"
                       strokeWidth={0.8}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onSelectDmr?.(d);
+                      }}
                       onMouseMove={(e) =>
                         showTip(e, {
                           title: `${d.stage} DMR`,
+                          subtitle: onSelectDmr ? 'Click to inspect BAM alignments' : undefined,
                           badge: {
                             text: `${d.diff >= 0 ? '+' : ''}${(d.diff * 100).toFixed(1)}%`,
                             color: d.diff >= 0 ? '#dc2626' : '#2563eb',

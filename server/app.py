@@ -9,7 +9,10 @@ import json
 import os
 import re
 import sqlite3
-from flask import Flask, Response, jsonify, request, send_from_directory
+import urllib.error
+import urllib.parse
+import urllib.request
+from flask import Flask, Response, jsonify, request, send_from_directory, stream_with_context
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DB_PATH = os.path.join(ROOT, "data", "ceasmallr.db")
@@ -52,8 +55,63 @@ def parse_go_string(s):
 @app.after_request
 def add_cors(resp):
     resp.headers["Access-Control-Allow-Origin"] = "*"
-    resp.headers["Access-Control-Allow-Headers"] = "Content-Type"
+    resp.headers["Access-Control-Allow-Headers"] = "Content-Type, Range"
+    resp.headers["Access-Control-Expose-Headers"] = "Content-Length, Content-Range, Accept-Ranges, ETag"
     return resp
+
+
+ALLOWED_PROXY_HOSTS = {"gannet.fish.washington.edu"}
+
+
+@app.route("/api/proxy", methods=["GET", "HEAD", "OPTIONS"])
+def api_proxy():
+    if request.method == "OPTIONS":
+        return Response(status=204)
+    target = request.args.get("url", "").strip()
+    if not target:
+        return jsonify({"error": "Missing ?url= parameter"}), 400
+    parsed = urllib.parse.urlparse(target)
+    if parsed.scheme not in ("http", "https") or parsed.hostname not in ALLOWED_PROXY_HOSTS:
+        return jsonify({"error": f"Host not allowed: {parsed.hostname}"}), 403
+
+    req_headers = {"Accept-Encoding": "identity"}
+    if "Range" in request.headers:
+        req_headers["Range"] = request.headers["Range"]
+
+    up_req = urllib.request.Request(target, headers=req_headers, method=request.method)
+    try:
+        up_resp = urllib.request.urlopen(up_req, timeout=30)
+    except urllib.error.HTTPError as e:
+        return Response(e.read(), status=e.code, content_type="text/plain")
+    except Exception as e:
+        return Response(f"Upstream proxy error: {e}", status=502, content_type="text/plain")
+
+    out_headers = {}
+    for h in ("Content-Length", "Content-Range", "Accept-Ranges", "ETag", "Last-Modified"):
+        v = up_resp.headers.get(h)
+        if v is not None:
+            out_headers[h] = v
+
+    if request.method == "HEAD":
+        up_resp.close()
+        return Response(b"", status=up_resp.status, headers=out_headers, content_type="application/octet-stream")
+
+    def generate():
+        try:
+            while True:
+                chunk = up_resp.read(65536)
+                if not chunk:
+                    break
+                yield chunk
+        finally:
+            up_resp.close()
+
+    return Response(
+        stream_with_context(generate()),
+        status=up_resp.status,
+        headers=out_headers,
+        content_type="application/octet-stream",
+    )
 
 
 @app.route("/api/meta")
